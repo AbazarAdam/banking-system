@@ -33,7 +33,7 @@ public class AdminController {
         return adminService.updateRole(id, request.role(), authentication);
     }
 
-    @PutMapping("/users/{id}/lock")
+    @RequestMapping(value = "/users/{id}/lock", method = {RequestMethod.PUT, RequestMethod.POST})
     public Object lock(@PathVariable String id, @RequestBody AdminDtos.LockRequest request,
                        Authentication authentication) {
         return adminService.setLocked(id, request.locked(), authentication);
@@ -74,6 +74,6 @@ public class AdminController {
         return adminService.transaction(id);
     }
 
-    @GetMapping("/stats")
+    @GetMapping({"/stats", "/dashboard"})
     public AdminDtos.Stats stats() { return adminService.stats(); }
 }
