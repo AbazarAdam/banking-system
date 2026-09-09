@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.bankingsystem.model.Transaction;
 import com.bankingsystem.model.TransactionType;
 import com.bankingsystem.repository.TransactionRepository;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import com.bankingsystem.security.ResourceAuthorizationService;
 
 @Service
 public class AccountService {
@@ -23,6 +23,8 @@ public class AccountService {
     private AccountRepository accountRepository;
     @Autowired
     private TransactionRepository transactionRepository;
+    @Autowired
+    private ResourceAuthorizationService resourceAuthorizationService;
 
     public Account createAccount(Account account) {
         account.setBalance(0.0);
@@ -75,10 +77,8 @@ public class AccountService {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
         Account from = getAccountByReference(fromReference);
+        resourceAuthorizationService.requireAccountAccess(authentication, from);
         Account to = getAccountByReference(toReference);
-        if (!from.getUserId().equals(Long.valueOf(authentication.getName()))) {
-            throw new AccessDeniedException("You can only transfer from your own account");
-        }
         ensureNotFrozen(from);
         ensureNotFrozen(to);
         if (from.getId().equals(to.getId())) {

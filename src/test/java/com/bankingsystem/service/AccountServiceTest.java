@@ -5,11 +5,13 @@ import com.bankingsystem.model.Account;
 import com.bankingsystem.model.AccountType;
 import com.bankingsystem.repository.AccountRepository;
 import com.bankingsystem.repository.TransactionRepository;
+import com.bankingsystem.security.ResourceAuthorizationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -25,11 +27,13 @@ class AccountServiceTest {
     @Mock private AccountRepository accountRepository;
     @Mock private TransactionRepository transactionRepository;
     @Mock private Authentication authentication;
+    @Spy private ResourceAuthorizationService resourceAuthorizationService = new ResourceAuthorizationService();
     @InjectMocks private AccountService accountService;
     private Account account;
 
     @BeforeEach
     void setUp() {
+        lenient().when(authentication.isAuthenticated()).thenReturn(true);
         account = new Account();
         account.setId(1L);
         account.setUserId(10L);
@@ -110,7 +114,6 @@ class AccountServiceTest {
     @Test
     void transferRejectsSourceOwnedByAnotherUser() {
         when(accountRepository.findById(1L)).thenReturn(Optional.of(account));
-        when(accountRepository.findById(2L)).thenReturn(Optional.of(account));
         when(authentication.getName()).thenReturn("99");
 
         assertThrows(AccessDeniedException.class,

@@ -59,6 +59,23 @@ A full-stack digital banking application built and maintained by Abazar Adam. Th
 - Transaction history with type filters and search.
 - Credit/debit analytics.
 
+### Object-Level Authorization
+
+- JWT subjects are checked against the requested user or account owner before user-specific data is read or changed.
+- `USER` accounts can only create accounts for themselves and access their own profile, accounts, balances, deposits, withdrawals, and transactions.
+- `ADMIN` and `SUPER_ADMIN` roles may access user-owned resources where the endpoint permits administrative access.
+- Transfer requests verify ownership of the source account before loading or processing the recipient account.
+- Unauthorized access returns `403 Forbidden` using the standard API error response.
+
+### Security Hardening
+
+- `ResourceAuthorizationService` enforces JWT subject ownership for user, account, and transaction resources.
+- Admin endpoints require `ADMIN` or `SUPER_ADMIN`; framework-level denials return sanitized JSON `403 Forbidden` responses.
+- Login and registration are limited to 5 requests per minute per IP and endpoint by default.
+- Configure `security.rate-limit.max-requests` and `security.rate-limit.window-seconds` to adjust the in-memory authentication limiter.
+- The Vercel deployment sends CSP, clickjacking, MIME-sniffing, and referrer-policy headers. The CSP allows the Render API at `https://banking-system-pt28.onrender.com`.
+- The frontend bundle scan checks generated JavaScript for API keys, secrets, passwords, tokens, private keys, and live payment keys.
+
 ### Administration
 
 Admin pages are available at `/admin/dashboard`, `/admin/users`, `/admin/accounts`, and `/admin/transactions`.
@@ -146,6 +163,24 @@ Create the database and tables with [db/schema.sql](db/schema.sql), or allow Hib
 Set-Location banking-frontend
 npm install
 ```
+
+### Full Test Suite
+
+Tests use the `test` Spring profile and an in-memory H2 database, so MySQL is not required:
+
+```powershell
+./mvnw.cmd clean test
+```
+
+Run the frontend bundle secret scan after building:
+
+```powershell
+Set-Location banking-frontend
+npm run build
+npm run security:scan
+```
+
+The current scan reports only expected application identifiers such as JWT `token` handling and password form fields; no high-confidence secrets are present.
 
 ## Running Locally
 

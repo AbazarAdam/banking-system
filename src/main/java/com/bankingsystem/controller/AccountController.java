@@ -9,6 +9,7 @@ import com.bankingsystem.model.Account;
 import com.bankingsystem.model.TransactionType;
 import com.bankingsystem.service.AccountService;
 import com.bankingsystem.service.TransactionService;
+import com.bankingsystem.security.ResourceAuthorizationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -25,11 +26,16 @@ public class AccountController {
     private  AccountService accountService;
     @Autowired
     private TransactionService transactionService;
+    @Autowired
+    private ResourceAuthorizationService resourceAuthorizationService;
 
     @PostMapping
     public ResponseEntity<AccountResponseDto> createAccount(
             @Valid @RequestBody CreateAccountRequestDto dto,
-            @RequestParam String userId) {
+            @RequestParam String userId,
+            Authentication authentication) {
+
+        resourceAuthorizationService.requireUserAccess(authentication, Long.valueOf(userId));
 
         Account account = new Account();
         account.setAccountType(dto.getAccountType());
@@ -48,7 +54,9 @@ public class AccountController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<AccountResponseDto> getAccountByUser(@PathVariable String userId) {
+    public ResponseEntity<AccountResponseDto> getAccountByUser(@PathVariable String userId,
+                                                               Authentication authentication) {
+        resourceAuthorizationService.requireUserAccess(authentication, Long.valueOf(userId));
         Optional<Account> account = accountService.getFirstAccountByUserId(userId);
         return account.map(value -> {
             AccountResponseDto response = new AccountResponseDto();
@@ -61,7 +69,8 @@ public class AccountController {
     }
 
     @GetMapping("/{id}/balance")
-    public ResponseEntity<BalanceResponseDto> getBalance(@PathVariable String id) {
+    public ResponseEntity<BalanceResponseDto> getBalance(@PathVariable String id, Authentication authentication) {
+        resourceAuthorizationService.requireAccountAccess(authentication, accountService.getAccountByReference(id));
         return ResponseEntity.ok(
                 new BalanceResponseDto(accountService.getBalance(id))
         );
@@ -70,7 +79,10 @@ public class AccountController {
     @PostMapping("/{id}/deposit")
     public ResponseEntity<String> deposit(
             @PathVariable String id,
-            @Valid @RequestBody TransactionRequestDto dto) {
+            @Valid @RequestBody TransactionRequestDto dto,
+            Authentication authentication) {
+
+        resourceAuthorizationService.requireAccountAccess(authentication, accountService.getAccountByReference(id));
 
         accountService.deposit(id, dto.getAmount());
         transactionService.saveTransaction(
@@ -84,7 +96,10 @@ public class AccountController {
     @PostMapping("/{id}/withdraw")
     public ResponseEntity<String> withdraw(
             @PathVariable String id,
-            @Valid @RequestBody TransactionRequestDto dto) {
+            @Valid @RequestBody TransactionRequestDto dto,
+            Authentication authentication) {
+
+        resourceAuthorizationService.requireAccountAccess(authentication, accountService.getAccountByReference(id));
 
         accountService.withdraw(id, dto.getAmount());
         transactionService.saveTransaction(
