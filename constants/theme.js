@@ -1,0 +1,2 @@
+export const colors = { navy: '#102A43', blue: '#1769AA', teal: '#0F766E', ink: '#172B4D', muted: '#6B7C93', bg: '#F4F7FB', white: '#FFFFFF', border: '#D9E2EC', success: '#16825D', danger: '#C9372C', gold: '#D99A23' };
+export const money = (value) => `RM ${Number(value || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

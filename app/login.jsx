@@ -1,0 +1,15 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button, Card, HelperText, TextInput } from 'react-native-paper';
+import { Link, router } from 'expo-router';
+import { authApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { colors } from '../constants/theme';
+
+export default function Login() {
+  const { login } = useAuth();
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
+  const submit = async () => { setError(''); if (!email || !password) return setError('Enter your email and password.'); setLoading(true); try { const { data } = await authApi.login({ email, password }); await login(data); router.replace('/dashboard'); } catch (err) { setError(err.message?.includes('USER') ? err.message : err.response?.data?.message || 'Unable to sign in. Check your details.'); } finally { setLoading(false); } };
+  return <View style={styles.page}><View style={styles.brand}><Text style={styles.mark}>DB</Text><Text style={styles.brandTitle}>Digital Bank</Text><Text style={styles.tagline}>Secure. Smart. Simple.</Text></View><Card style={styles.card}><Card.Content><Text style={styles.heading}>Welcome back</Text><Text style={styles.copy}>Sign in to manage your money.</Text><TextInput label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" mode="outlined" style={styles.input} /><TextInput label="Password" value={password} onChangeText={setPassword} secureTextEntry mode="outlined" style={styles.input} /><HelperText type="error" visible={Boolean(error)}>{error}</HelperText><Button mode="contained" onPress={submit} loading={loading} disabled={loading} style={styles.button} contentStyle={styles.buttonContent}>Sign in</Button><Text style={styles.footer}>New to Digital Bank? <Link href="/register" style={styles.link}>Create an account</Link></Text></Card.Content></Card></View>;
+}
+const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: colors.navy, padding: 22, justifyContent: 'center' }, brand: { alignItems: 'center', marginBottom: 28 }, mark: { backgroundColor: colors.teal, color: colors.white, fontSize: 24, fontWeight: '800', padding: 14, borderRadius: 16 }, brandTitle: { color: colors.white, fontSize: 28, fontWeight: '800', marginTop: 14 }, tagline: { color: '#B8D2E6', marginTop: 5 }, card: { borderRadius: 18, backgroundColor: colors.white }, heading: { color: colors.ink, fontSize: 23, fontWeight: '800' }, copy: { color: colors.muted, marginTop: 5, marginBottom: 18 }, input: { marginBottom: 12, backgroundColor: colors.white }, button: { borderRadius: 8, marginTop: 4 }, buttonContent: { paddingVertical: 7 }, footer: { textAlign: 'center', marginTop: 20, color: colors.muted }, link: { color: colors.blue, fontWeight: '700' } });

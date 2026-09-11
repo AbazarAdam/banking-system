@@ -1,0 +1,16 @@
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, SegmentedButtons, Searchbar } from 'react-native-paper';
+import Screen from '../../components/Screen';
+import AppHeader from '../../components/AppHeader';
+import { accountApi, transactionApi } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { colors, money } from '../../constants/theme';
+
+export default function Transactions() {
+  const { userId } = useAuth(); const [account, setAccount] = useState(null); const [items, setItems] = useState([]); const [filter, setFilter] = useState('ALL'); const [search, setSearch] = useState(''); const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => { setLoading(true); try { const accountResponse = await accountApi.getByUser(userId); setAccount(accountResponse.data); setItems((await transactionApi.list(accountResponse.data.accountId)).data || []); } catch { setItems([]); } finally { setLoading(false); } }, [userId]); useEffect(() => { load(); }, [load]);
+  const filtered = items.filter((item) => (filter === 'ALL' || String(item.transactionType || item.type).toUpperCase() === filter) && JSON.stringify(item).toLowerCase().includes(search.toLowerCase()));
+  return <Screen refreshing={loading} onRefresh={load}><AppHeader eyebrow="YOUR ACTIVITY" title="Transactions" subtitle={account ? `Account ${account.accountId}` : 'Recent account activity'} /><SegmentedButtons value={filter} onValueChange={setFilter} buttons={[{ value: 'ALL', label: 'All' }, { value: 'CREDIT', label: 'Credit' }, { value: 'DEBIT', label: 'Debit' }]} style={styles.tabs} /><Searchbar placeholder="Search transactions" value={search} onChangeText={setSearch} style={styles.search} />{loading ? <ActivityIndicator /> : filtered.length ? filtered.map((item, index) => { const type = String(item.transactionType || item.type || '').toUpperCase(); const credit = type === 'CREDIT'; return <View key={item.id || index} style={styles.item}><View style={styles.icon}><Text style={{ color: credit ? colors.success : colors.danger, fontWeight: '800' }}>{credit ? '+' : '-'}</Text></View><View style={styles.details}><Text style={styles.itemTitle}>{credit ? 'Money received' : 'Money sent'}</Text><Text style={styles.date}>{item.transactionDate ? new Date(item.transactionDate).toLocaleDateString() : 'Recent transaction'}</Text></View><Text style={[styles.value, { color: credit ? colors.success : colors.danger }]}>{credit ? '+' : '-'}{money(item.amount)}</Text></View>; }) : <Text style={styles.empty}>No transactions found.</Text>}</Screen>;
+}
+const styles = StyleSheet.create({ tabs: { marginBottom: 12 }, search: { marginBottom: 14, backgroundColor: colors.white }, item: { backgroundColor: colors.white, borderRadius: 14, padding: 15, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }, icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EEF4F8', alignItems: 'center', justifyContent: 'center' }, details: { flex: 1, marginLeft: 12 }, itemTitle: { color: colors.ink, fontWeight: '700' }, date: { color: colors.muted, fontSize: 12, marginTop: 4 }, value: { fontWeight: '800', fontSize: 13 }, empty: { color: colors.muted, textAlign: 'center', marginTop: 25 } });
