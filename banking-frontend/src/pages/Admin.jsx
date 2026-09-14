@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BarChart3, Users, CreditCard, History, Lock, Unlock, Snowflake, Flame, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -50,12 +50,12 @@ function UsersView({ currentUser, refresh }) {
 
 function AccountsView({ refresh }) {
   const [accounts, setAccounts] = useState(null);
-  const load = () => {
+  const load = useCallback(() => {
     getAdminAccounts().then(({ data }) => setAccounts(data)).catch(() => setAccounts(false));
-  };
+  }, []);
   useEffect(() => {
     load();
-  }, [refresh]);
+  }, [load, refresh]);
   const act = (promise) => promise.then(() => { toast.success('Account updated'); load(); }).catch((error) => toast.error(error.response?.data?.message || 'Action failed'));
   if (accounts === false) return <ErrorState onRetry={load} />;
   if (!accounts) return <div className="card">Loading accounts...</div>;
@@ -65,12 +65,12 @@ function AccountsView({ refresh }) {
 function TransactionsView({ refresh }) {
   const [transactions, setTransactions] = useState(null);
   const [type, setType] = useState('');
-  const load = () => {
+  const load = useCallback(() => {
     getAdminTransactions(type ? { type } : {}).then(({ data }) => setTransactions(data)).catch(() => setTransactions(false));
-  };
+  }, [type]);
   useEffect(() => {
     load();
-  }, [refresh, type]);
+  }, [load, refresh]);
   if (transactions === false) return <ErrorState onRetry={load} />;
   if (!transactions) return <div className="card">Loading transactions...</div>;
   return <div className="card overflow-x-auto"><div className="flex justify-end mb-4"><select className="input-field w-40" value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option><option>CREDIT</option><option>DEBIT</option><option>TRANSFER</option><option>ADMIN_ADJUSTMENT</option></select></div><table className="w-full text-left text-sm"><thead><tr className="text-slate-400 border-b border-slate-100"><th className="py-3">ID</th><th>Account</th><th>Type</th><th>Amount</th><th>Date</th></tr></thead><tbody>{transactions.map((item) => <tr className="border-b border-slate-50 last:border-0" key={item.id}><td className="py-3">#{item.id}</td><td>#{item.accountId}</td><td><span className="badge">{item.transactionType}</span></td><td>RM {Number(item.amount).toLocaleString()}</td><td>{new Date(item.transactionDate).toLocaleString()}</td></tr>)}</tbody></table></div>;

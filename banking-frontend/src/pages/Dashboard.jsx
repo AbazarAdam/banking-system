@@ -20,7 +20,7 @@ import toast from 'react-hot-toast';
 
 export default function Dashboard() {
   const { user, userId } = useAuth();
-  const { account, accountLoading, saveAccount, refreshBalance } = useAccount();
+  const { account, accountLoading, saveAccount } = useAccount();
   const navigate = useNavigate();
 
   const [balance, setBalance] = useState(null);
@@ -28,22 +28,22 @@ export default function Dashboard() {
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [creating, setCreating] = useState(false);
   const [accountType, setAccountType] = useState('SAVINGS');
+  const accountId = account?.accountId;
 
   useEffect(() => {
-    if (!account) return;
+    if (!accountId) return;
     setLoadingBalance(true);
     Promise.all([
-      getBalance(account.accountId),
-      getAnalytics(account.accountId),
+      getBalance(accountId),
+      getAnalytics(accountId),
     ])
       .then(([balRes, analyticsRes]) => {
         setBalance(balRes.data.balance);
         setAnalytics(analyticsRes.data);
-        saveAccount({ ...account, balance: balRes.data.balance });
       })
       .catch(() => {})
       .finally(() => setLoadingBalance(false));
-  }, [account?.accountId]);
+  }, [accountId]);
 
   const handleCreateAccount = async () => {
     setCreating(true);

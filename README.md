@@ -33,6 +33,15 @@ A full-stack digital banking application built and maintained by Abazar Adam. Th
 - React Hot Toast
 - React Context API
 
+### Mobile client
+
+- React Native with Expo SDK 57 and Expo Router
+- React Native Paper
+- Axios with AsyncStorage-backed JWT sessions
+- Expo Crypto for local transfer-PIN hashing
+
+The mobile client is maintained in the sibling `banking-mobile` repository and is restricted to the `USER` role. It consumes the deployed API at `https://banking-system-pt28.onrender.com`.
+
 ## Features
 
 ### Authentication and Profiles
@@ -147,7 +156,7 @@ The local database URL is:
 jdbc:mysql://localhost:3306/banking_db?useSSL=false&serverTimezone=UTC
 ```
 
-Create the database and tables with [db/schema.sql](db/schema.sql), or allow Hibernate `ddl-auto: update` to update an existing database. Do not commit real database passwords, SMTP credentials, or production JWT secrets.
+Create the database and tables with [db/schema.sql](db/schema.sql). The secure default is `JPA_DDL_AUTO=validate`; use a deliberate local-only override such as `JPA_DDL_AUTO=update` only against a disposable database. Do not commit real database passwords, SMTP credentials, or production JWT secrets.
 
 ## Installation
 
@@ -163,6 +172,16 @@ Create the database and tables with [db/schema.sql](db/schema.sql), or allow Hib
 Set-Location banking-frontend
 npm install
 ```
+
+### Mobile
+
+```powershell
+Set-Location ..\banking-mobile
+npm install
+npx expo start
+```
+
+Scan the QR code with Expo Go. The mobile client provides login, registration, dashboard, accounts, transfers, transactions, and profile management for `USER` accounts only.
 
 ### Full Test Suite
 
@@ -180,7 +199,7 @@ npm run build
 npm run security:scan
 ```
 
-The current scan reports only expected application identifiers such as JWT `token` handling and password form fields; no high-confidence secrets are present.
+The scan must report no high-confidence secrets. Dependency advisories are checked separately with `npm audit`.
 
 ## Running Locally
 

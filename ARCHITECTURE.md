@@ -4,16 +4,18 @@ This document describes the current implementation of the Banking System maintai
 
 ## 1. System Overview
 
-The application is a two-part system:
+The application is a Spring Boot API consumed by two clients:
 
 1. A Spring Boot REST API on port `8080`.
 2. A React single-page application served by Vite on port `5173`.
+3. A separate React Native/Expo mobile client in the sibling `banking-mobile` repository.
 
 The browser communicates with the backend through JSON HTTP requests. The frontend stores the JWT and user ID in browser local storage. The backend stores users, accounts, and transactions in MySQL through Spring Data JPA and Hibernate.
 
 ```mermaid
 flowchart LR
     Browser[React browser client] -->|JSON and Bearer JWT| Vite[Vite development server]
+    Mobile[Expo React Native client] -->|JSON and Bearer JWT| Api[Spring Boot REST API]
     Vite -->|/api proxy| Api[Spring Boot REST API]
     Api --> Security[Spring Security filter chain]
     Security --> Controllers[REST controllers]
@@ -53,6 +55,18 @@ banking-system/
         └── utils/                  Client-side PIN helpers
 ```
 
+      The mobile client is maintained separately so native Expo dependencies and mobile build output do not mix with the Spring/Vite repository:
+
+      ```text
+      banking-mobile/
+      ├── app/                            Expo Router screens and tab navigation
+      ├── components/                     Shared Paper-compatible components
+      ├── constants/                      Theme and currency formatting
+      ├── context/AuthContext.jsx         JWT session rehydration and logout
+      ├── services/api.js                 Axios clients and endpoint definitions
+      └── utils/pinUtils.js               AsyncStorage SHA-256 PIN helpers
+      ```
+
 ## 3. Backend Layers
 
 ### Configuration layer
@@ -72,7 +86,7 @@ Controllers translate HTTP requests into service calls and return DTOs or domain
 - `AccountController`: account creation, balance, deposits, withdrawals, and atomic transfers.
 - `TransactionController`: account transaction history, filtering, and analytics.
 - `AdminController`: administrative users, accounts, transactions, and statistics.
-- `FileController`: file upload support.
+File uploads are intentionally not exposed. The previous unrestricted upload endpoint was removed because accepting client-controlled filenames created path traversal, overwrite, and unsafe-file risks without a product requirement.
 
 ### Service layer
 
@@ -240,7 +254,7 @@ The administrator must log out and in again because the role is embedded in the 
 
 ## 9. Frontend State and Routing
 
-`AuthContext` owns:
+Browser `AuthContext` owns:
 
 - JWT token.
 - Authenticated user ID.
@@ -257,6 +271,8 @@ The administrator must log out and in again because the role is embedded in the 
 - Account cache cleanup.
 
 `ProtectedRoute` redirects unauthenticated users to `/login`. It accepts `allowedRoles` for the `/admin/*` branch and redirects unauthorized users to `/dashboard`.
+
+The mobile `AuthContext` stores the JWT, user ID, and role in AsyncStorage, rejects non-`USER` roles, attaches the token through the shared Axios interceptor, and clears the session on protected `401` responses.
 
 `Layout` supplies the sidebar, responsive mobile navigation, user identity, logout action, and admin navigation when the role is `ADMIN` or `SUPER_ADMIN`.
 
@@ -298,7 +314,7 @@ For local development, the expected database is `banking_db` on MySQL port `3306
 - The current normal UI exposes only the first account per user; a multi-account selector would be needed for complete multi-account support.
 - The transfer PIN flow is client-side and uses local storage. A production banking system should verify transfer PINs on the backend and apply stronger controls.
 - Account ownership is represented by scalar IDs instead of JPA relationships. Explicit `@ManyToOne` relationships could improve referential navigation but would require DTO and query changes.
-- Hibernate `ddl-auto: update` is convenient locally but schema migrations should use a versioned migration tool before production.
+- Hibernate defaults to `ddl-auto: validate`; schema changes should use the checked-in SQL or a versioned migration tool before production.
 - Monetary values use `Double`; production financial code should use `BigDecimal` with explicit currency and rounding rules.
 - Admin transaction filtering currently composes results in the service. Database-side specifications or dedicated queries would scale better for large datasets.
 - Mail configuration is optional and should be enabled only with environment-managed credentials.
@@ -319,7 +335,26 @@ npm run build
 npm run lint
 ```
 
-The backend test suite verifies context startup against MySQL. The frontend production build verifies the complete React bundle. Manual checks should cover registration, login, account recovery after logout, deposits, withdrawals, UUID-based transfers, admin adjustments, locking, freezing, role promotion, and unauthorized route access.
+Mobile:
+
+```powershell
+Set-Location ..\banking-mobile
+npx expo-doctor
+npx expo export --platform android
+npm audit
+```
+
+The backend test suite verifies context startup and authorization against H2. The frontend production build, lint, secret scan, and dependency audit verify the browser client. Expo Doctor and the Android bundle verify the mobile client. Manual checks should cover registration, login, account recovery after logout, deposits, withdrawals, UUID-based transfers, admin adjustments, locking, freezing, role promotion, and unauthorized route access.
+
+## Security Boundaries
+
+- Credentials and JWT signing keys come from environment variables; `.env` files and runtime upload data are ignored by Git.
+- Passwords are BCrypt-hashed and JWTs are validated server-side with a required configured secret.
+- Stateless Spring Security, method authorization, object ownership checks, authentication rate limiting, CORS allowlisting, and secure response headers protect the API.
+- Production defaults disable SQL logging, disable Open Session in View, validate rather than mutate the schema, and suppress error details in HTTP responses.
+- The frontend Vercel configuration sets CSP, clickjacking, MIME-sniffing, and referrer-policy headers.
+- The frontend dependency audit currently reports zero vulnerabilities. The Expo SDK 57 dependency tree may report moderate transitive advisories that cannot be force-fixed without downgrading Expo; do not use `npm audit fix --force` on the mobile project.
+- No automated scan can guarantee immunity from every OWASP Top 10 issue. Production deployment still requires secret rotation, HTTPS-only hosting, database least privilege, backups, monitoring, and periodic dependency review.
 
 ## Maintainer
 

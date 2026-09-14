@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { getBalance, getAccountByUser } from '../api/accountApi';
 import { useAuth } from './AuthContext';
@@ -54,7 +55,6 @@ export function AccountProvider({ children }) {
 
   // Called after login to rehydrate account from stored accountId
   const rehydrateAccount = useCallback(async () => {
-    const accountId = localStorage.getItem('accountId');
     const userId = localStorage.getItem('userId');
     if (!userId) return false;
 

@@ -25,11 +25,18 @@ export default function Transactions() {
 
   useEffect(() => {
     if (!account?.accountId) return;
-    setLoading(true);
-    getTransactionsByAccount(account.accountId)
-      .then((res) => setTransactions(res.data ?? []))
-      .catch(() => setError('Failed to load transactions'))
-      .finally(() => setLoading(false));
+    const loadTransactions = async () => {
+      setLoading(true);
+      try {
+        const res = await getTransactionsByAccount(account.accountId);
+        setTransactions(res.data ?? []);
+      } catch {
+        setError('Failed to load transactions');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadTransactions();
   }, [account?.accountId]);
 
   const filtered = useMemo(() => {

@@ -48,6 +48,10 @@ jobs:
         working-directory: banking-frontend
         run: npm ci
 
+      - name: Audit frontend dependencies
+        working-directory: banking-frontend
+        run: npm audit --audit-level=high
+
       - name: Build frontend
         working-directory: banking-frontend
         run: npm run build

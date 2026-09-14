@@ -1,61 +1,44 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-# Maven
+# Java and Maven
 target/
 *.log
+.mvn/wrapper/maven-wrapper.jar
 
-# IntelliJ
+# IDEs and local tooling
 .idea/
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache
 *.iml
+*.iws
+*.ipr
 
-# Environment variables — never commit real secrets
-.env
-.env.local
-.env.*
-!.env.example
-
-# OS
-.DS_Store
-
-# Env / Secrets
-.env
-application-local.yml
-
-# Node (if any)
+# Node, Vite, Expo, and generated builds
 node_modules/
 banking-frontend/dist/
+banking-mobile/dist/
+banking-mobile/.expo/
+banking-mobile/web-build/
+banking-mobile/ios/
+banking-mobile/android/
+*.tsbuildinfo
+.metro-health-check*
 
-# Lombok
-*.lombok
+# Local secrets and runtime configuration
+.env
+.env.*
+!.env.example
+application-local.yml
+uploads/
+
+# Native signing material and OS files
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.DS_Store

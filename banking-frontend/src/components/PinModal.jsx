@@ -20,10 +20,14 @@ export default function PinModal({ isOpen, onClose, onConfirm, loading = false, 
   // Reset state every time modal opens
   useEffect(() => {
     if (isOpen) {
-      setPin('');
-      setShow(false);
-      setTimeout(() => inputRef.current?.focus(), 80);
+      const timer = setTimeout(() => {
+        setPin('');
+        setShow(false);
+        inputRef.current?.focus();
+      }, 0);
+      return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen]);
 
   if (!isOpen) return null;

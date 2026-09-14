@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAccount } from '../context/AccountContext';
 import { getBalance, createAccount } from '../api/accountApi';
@@ -13,15 +13,18 @@ export default function Accounts() {
   const [refreshing, setRefreshing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [accountType, setAccountType] = useState('SAVINGS');
+  const accountId = account?.accountId;
+  const accountRef = useRef(account);
+  accountRef.current = account;
 
   useEffect(() => {
-    if (!account) return;
+    if (!accountId) return;
     setLoading(true);
-    getBalance(account.accountId)
-      .then((res) => saveAccount({ ...account, balance: res.data.balance }))
+    getBalance(accountId)
+      .then((res) => saveAccount({ ...accountRef.current, balance: res.data.balance }))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [accountId, saveAccount]);
 
   const handleRefresh = async () => {
     if (!account) return;
