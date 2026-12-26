@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     account_number VARCHAR(36) NOT NULL UNIQUE,
     balance DECIMAL(19, 4) NOT NULL DEFAULT 0,
-    account_type VARCHAR(20),
+    account_type ENUM('SAVINGS', 'CURRENT'),
     user_id BIGINT NOT NULL,
     frozen BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_accounts_user FOREIGN KEY (user_id) REFERENCES users(id)
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     account_id BIGINT NOT NULL,
     amount DECIMAL(19, 4) NOT NULL,
-    transaction_type ENUM('CREDIT', 'DEBIT', 'TRANSFER', 'ADMIN_ADJUSTMENT'),
+    transaction_type VARCHAR(32),
     transaction_date DATETIME NOT NULL,
     CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id)
 );

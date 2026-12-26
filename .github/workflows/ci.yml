@@ -70,6 +70,10 @@ jobs:
           SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
         run: ./mvnw -B test -Dtest=AccountConcurrencyTest
 
+      - name: Show why it failed
+        if: failure()
+        run: grep -hoE '(Schema-validation|AssertionFailedError|SQLSyntaxError).*' target/surefire-reports/*.txt | sort -u | head -3 | sed 's/^/::error::/'
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
