@@ -6,6 +6,8 @@ A full-stack digital banking application built and maintained by Abazar Adam. Th
 
 ![Transaction history (demo data)](docs/images/transactions.png)
 
+> **Demo status:** the hosted demo is offline because its database is no longer running. To try the app, follow [Running Locally](#running-locally).
+
 
 ## Current Stack
 
@@ -44,7 +46,7 @@ A full-stack digital banking application built and maintained by Abazar Adam. Th
 - Axios with AsyncStorage-backed JWT sessions
 - Expo Crypto for local transfer-PIN hashing
 
-The mobile client is maintained in the sibling `banking-mobile` repository and is restricted to the `USER` role. It consumes the deployed API at `https://banking-system-pt28.onrender.com`.
+The mobile client is maintained in the sibling `banking-mobile` repository and is restricted to the `USER` role. It was built against the hosted API at `https://banking-system-pt28.onrender.com`, which is currently offline.
 
 ## Features
 
@@ -88,7 +90,7 @@ The mobile client is maintained in the sibling `banking-mobile` repository and i
 - Admin endpoints require `ADMIN` or `SUPER_ADMIN`; framework-level denials return sanitized JSON `403 Forbidden` responses.
 - Login and registration are limited to 5 requests per minute per IP and endpoint by default.
 - Configure `security.rate-limit.max-requests` and `security.rate-limit.window-seconds` to adjust the in-memory authentication limiter.
-- The Vercel deployment sends CSP, clickjacking, MIME-sniffing, and referrer-policy headers. The CSP allows the Render API at `https://banking-system-pt28.onrender.com`.
+- The Vercel configuration sends CSP, clickjacking, MIME-sniffing, and referrer-policy headers. The CSP allows the Render API at `https://banking-system-pt28.onrender.com`.
 - The frontend bundle scan checks generated JavaScript for API keys, secrets, passwords, tokens, private keys, and live payment keys.
 
 ### Administration
@@ -209,9 +211,11 @@ The scan must report no high-confidence secrets. Dependency advisories are check
 
 ## Running Locally
 
-Start MySQL and ensure the `banking_db` database exists. Start the backend from the repository root:
+Start MySQL and create the database by running [db/schema.sql](db/schema.sql). Then set your own values and start the backend from the repository root:
 
 ```powershell
+$env:DB_PASSWORD = "<your MySQL password>"
+$env:JWT_SECRET = "<random value of at least 32 characters>"
 ./mvnw.cmd spring-boot:run
 ```
 
