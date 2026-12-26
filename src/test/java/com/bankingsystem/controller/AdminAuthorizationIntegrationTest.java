@@ -57,7 +57,7 @@ class AdminAuthorizationIntegrationTest {
 
             @Test
             void adminCanAccessDashboardAndLockUser() throws Exception {
-            when(adminService.stats()).thenReturn(new AdminDtos.Stats(1, 1, 1, 100.0, 0, 0));
+            when(adminService.stats()).thenReturn(new AdminDtos.Stats(1, 1, 1, new java.math.BigDecimal("100.0"), 0, 0));
             when(adminService.setLocked(any(String.class), any(Boolean.class), any())).thenReturn(new AdminDtos.UserSummary(
                 2L, "User", "user@example.com", com.bankingsystem.model.Role.USER, true, null));
             String token = jwtUtil.generateToken("1", "SUPER_ADMIN");

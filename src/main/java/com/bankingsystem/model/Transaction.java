@@ -3,6 +3,7 @@ package com.bankingsystem.model;
 import lombok.Data;
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 
@@ -17,7 +18,8 @@ public class Transaction {
 
     private Long accountId;
 
-    private Double amount;
+    @Column(precision = 19, scale = 4)
+    private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "VARCHAR(32)")

@@ -2,6 +2,10 @@
 
 A full-stack digital banking application built and maintained by Abazar Adam. The project provides JWT authentication, MySQL-backed account management, money transfers, transaction history, profile security, and role-based administration through a React and Vite frontend.
 
+![Dashboard with balance, credits and debits (demo data)](docs/images/dashboard.png)
+
+![Transaction history (demo data)](docs/images/transactions.png)
+
 
 ## Current Stack
 
@@ -62,7 +66,9 @@ The mobile client is maintained in the sibling `banking-mobile` repository and i
 - View and refresh balances.
 - Deposit and withdraw funds.
 - Transfer funds to another account using its numeric database ID or UUID account number.
-- Atomic transfer processing: sender debit, recipient credit, and transaction records are committed together.
+- Atomic money movements: balance changes and their transaction records are committed together.
+- Exact amounts: money uses `BigDecimal` and `DECIMAL(19, 4)`, with at most 2 decimal places accepted.
+- Safe under concurrency: account rows are locked during balance changes, in a fixed order that prevents deadlocks.
 - Frozen accounts cannot be used for deposits, withdrawals, or transfers.
 - Malaysian ringgit display using the `RM` prefix.
 - Transaction history with type filters and search.
@@ -185,7 +191,7 @@ Scan the QR code with Expo Go. The mobile client provides login, registration, d
 
 ### Full Test Suite
 
-Tests use the `test` Spring profile and an in-memory H2 database, so MySQL is not required:
+Tests use the `test` Spring profile and an in-memory H2 database, so MySQL is not required. CI also runs the concurrency tests against MySQL 8:
 
 ```powershell
 ./mvnw.cmd clean test
@@ -309,7 +315,7 @@ The JPA entities map to these tables:
 
 Enumerated values are stored as strings. Supported roles are `USER`, `ADMIN`, and `SUPER_ADMIN`. Supported transaction types are `CREDIT`, `DEBIT`, `TRANSFER`, and `ADMIN_ADJUSTMENT`.
 
-The schema reference and existing-database migration statements are in [db/schema.sql](db/schema.sql). See [ARCHITECTURE.md](ARCHITECTURE.md) for the persistence and service-layer design.
+[db/schema.sql](db/schema.sql) creates a new database. To update an older one, use the statements in [db/upgrade.sql](db/upgrade.sql). See [ARCHITECTURE.md](ARCHITECTURE.md) for the persistence and service-layer design.
 
 ## Security Notes
 
@@ -341,7 +347,7 @@ The frontend build and backend tests are the primary repeatable checks. Existing
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): detailed system architecture and implementation deep dive.
 - [Frontend README](banking-frontend/README.md): frontend-specific setup and structure.
-- [Database schema](db/schema.sql): MySQL schema and migration statements.
+- [Database schema](db/schema.sql) and [upgrade statements](db/upgrade.sql) for MySQL.
 
 ## Author
 

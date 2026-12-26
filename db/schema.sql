@@ -30,11 +30,3 @@ CREATE TABLE IF NOT EXISTS transactions (
     transaction_date DATETIME NOT NULL,
     CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id)
 );
-
--- Existing databases can apply these additions before restarting the app.
-ALTER TABLE users MODIFY COLUMN role ENUM('USER', 'ADMIN', 'SUPER_ADMIN') NOT NULL;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS locked BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS created_by BIGINT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS transfer_pin VARCHAR(255);
-ALTER TABLE accounts ADD COLUMN IF NOT EXISTS frozen BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE transactions MODIFY COLUMN transaction_type ENUM('CREDIT', 'DEBIT', 'TRANSFER', 'ADMIN_ADJUSTMENT');

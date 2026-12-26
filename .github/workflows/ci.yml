@@ -2,7 +2,7 @@ name: Build and Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
   pull_request:
     branches: [main]
 
@@ -29,6 +29,46 @@ jobs:
           JWT_SECRET: ci-only-secret-with-at-least-32-characters
           ALLOWED_ORIGIN: http://localhost:5173
         run: ./mvnw -B clean test
+
+  mysql:
+    name: Concurrency tests on MySQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Create the schema
+        run: mysql -h 127.0.0.1 -uroot -pci-only-password < db/schema.sql
+
+      - name: Run concurrency tests with schema validation
+        env:
+          JWT_SECRET: ci-only-secret-with-at-least-32-characters
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/banking_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: ci-only-password
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQLDialect
+          SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+        run: ./mvnw -B test -Dtest=AccountConcurrencyTest
 
   frontend:
     name: Frontend build

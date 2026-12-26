@@ -10,7 +10,7 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -25,21 +25,6 @@ public class TransactionService {
     }
 
     // ===== Core Logic =====
-
-    public Transaction saveTransaction(
-            Double amount,
-            TransactionType type,
-            String accountId
-    ) {
-
-        Transaction transaction = new Transaction();
-        transaction.setAmount(amount);
-        transaction.setTransactionType(type);
-        transaction.setAccountId(resolveAccountId(accountId));
-        transaction.setTransactionDate(LocalDateTime.now());
-
-        return transactionRepository.save(transaction);
-    }
 
     public List<Transaction> getTransactionsByAccountId(String accountId) {
                 return transactionRepository.findByAccountId(resolveAccountId(accountId));
@@ -70,21 +55,21 @@ public class TransactionService {
         List<Transaction> transactions =
                 transactionRepository.findByAccountId(resolveAccountId(accountId));
 
-        double credit = transactions.stream()
-                .filter(t -> t.getTransactionType() == TransactionType.CREDIT)
-                .mapToDouble(Transaction::getAmount)
-                .sum();
-
-        double debit = transactions.stream()
-                .filter(t -> t.getTransactionType() == TransactionType.DEBIT)
-                .mapToDouble(Transaction::getAmount)
-                .sum();
+        BigDecimal credit = total(transactions, TransactionType.CREDIT);
+        BigDecimal debit = total(transactions, TransactionType.DEBIT);
 
         return new TransactionAnalyticsDto(
                 transactions.size(),
                 credit,
                 debit
         );
+    }
+
+    private static BigDecimal total(List<Transaction> transactions, TransactionType type) {
+        return transactions.stream()
+                .filter(transaction -> transaction.getTransactionType() == type)
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
         private Long resolveAccountId(String reference) {

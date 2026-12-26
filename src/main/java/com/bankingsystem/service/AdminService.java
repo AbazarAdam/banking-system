@@ -11,12 +11,16 @@ import com.bankingsystem.model.User;
 import com.bankingsystem.repository.AccountRepository;
 import com.bankingsystem.repository.TransactionRepository;
 import com.bankingsystem.repository.UserRepository;
+import com.bankingsystem.util.Money;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,14 +34,17 @@ public class AdminService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EntityManager entityManager;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AdminService(UserRepository userRepository, AccountRepository accountRepository,
-                        TransactionRepository transactionRepository, PasswordEncoder passwordEncoder) {
+                        TransactionRepository transactionRepository, PasswordEncoder passwordEncoder,
+                        EntityManager entityManager) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.passwordEncoder = passwordEncoder;
+        this.entityManager = entityManager;
     }
 
     public List<AdminDtos.UserSummary> users() {
@@ -102,11 +109,9 @@ public class AdminService {
 
     @Transactional
     public AdminDtos.AccountSummary addBalance(String id, AdminDtos.BalanceRequest request) {
-        if (request == null || request.amount() == null || request.amount() <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than zero");
-        }
-        Account account = findAccount(id);
-        account.setBalance((account.getBalance() == null ? 0 : account.getBalance()) + request.amount());
+        Money.requireValidAmount(request == null ? null : request.amount());
+        Account account = lock(findAccount(id));
+        account.setBalance(Money.orZero(account.getBalance()).add(request.amount()));
         accountRepository.save(account);
         Transaction transaction = new Transaction();
         transaction.setAccountId(account.getId());
@@ -119,7 +124,7 @@ public class AdminService {
 
     @Transactional
     public AdminDtos.AccountSummary setFrozen(String id, boolean frozen) {
-        Account account = findAccount(id);
+        Account account = lock(findAccount(id));
         account.setFrozen(frozen);
         return accountSummary(accountRepository.save(account), findUserById(account.getUserId()));
     }
@@ -148,7 +153,7 @@ public class AdminService {
 
     public AdminDtos.Stats stats() {
         return new AdminDtos.Stats(userRepository.count(), accountRepository.count(), transactionRepository.count(),
-                accountRepository.findAll().stream().mapToDouble(account -> account.getBalance() == null ? 0 : account.getBalance()).sum(),
+                accountRepository.findAll().stream().map(account -> Money.orZero(account.getBalance())).reduce(BigDecimal.ZERO, BigDecimal::add),
                 userRepository.findAll().stream().filter(User::isLocked).count(),
                 accountRepository.findAll().stream().filter(Account::isFrozen).count());
     }
@@ -173,5 +178,12 @@ public class AdminService {
         try { return accountRepository.findById(Long.valueOf(id)).orElseThrow(() -> new AccountNotFoundException("Account not found")); }
         catch (NumberFormatException exception) { throw new AccountNotFoundException("Account not found"); }
     }
+
+    /** Saving an account writes the whole row, so even freezing needs the lock to avoid undoing a transfer. */
+    private Account lock(Account account) {
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        return account;
+    }
+
     private long actorId(Authentication authentication) { return Long.parseLong(authentication.getName()); }
 }

@@ -12,12 +12,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,7 +29,7 @@ class TransactionServiceTest {
     @Test
     void getTransactionsResolvesAccountNumber() {
         Account account = account(3L, "uuid-3");
-        List<Transaction> transactions = List.of(transaction(1L, 3L, 20.0, TransactionType.CREDIT));
+        List<Transaction> transactions = List.of(transaction(1L, 3L, money("20.0"), TransactionType.CREDIT));
         when(accountRepository.findByAccountNumber("uuid-3")).thenReturn(Optional.of(account));
         when(transactionRepository.findByAccountId(3L)).thenReturn(transactions);
 
@@ -41,29 +41,15 @@ class TransactionServiceTest {
         Account account = account(3L, "uuid-3");
         when(accountRepository.findById(3L)).thenReturn(Optional.of(account));
         when(transactionRepository.findByAccountId(3L)).thenReturn(List.of(
-                transaction(1L, 3L, 100.0, TransactionType.CREDIT),
-                transaction(2L, 3L, 35.0, TransactionType.DEBIT),
-                transaction(3L, 3L, 20.0, TransactionType.CREDIT)));
+                transaction(1L, 3L, money("100.0"), TransactionType.CREDIT),
+                transaction(2L, 3L, money("35.0"), TransactionType.DEBIT),
+                transaction(3L, 3L, money("20.0"), TransactionType.CREDIT)));
 
         TransactionAnalyticsDto result = transactionService.getAnalytics("3");
 
         assertEquals(3, result.getTotalTransactions());
-        assertEquals(120.0, result.getTotalCredit());
-        assertEquals(35.0, result.getTotalDebit());
-    }
-
-    @Test
-    void saveTransactionCreatesTimestampedTransaction() {
-        Account account = account(3L, "uuid-3");
-        when(accountRepository.findById(3L)).thenReturn(Optional.of(account));
-        when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Transaction result = transactionService.saveTransaction(12.5, TransactionType.CREDIT, "3");
-
-        assertEquals(3L, result.getAccountId());
-        assertEquals(12.5, result.getAmount());
-        assertEquals(TransactionType.CREDIT, result.getTransactionType());
-        assertNotNull(result.getTransactionDate());
+        assertMoney("120.0", result.getTotalCredit());
+        assertMoney("35.0", result.getTotalDebit());
     }
 
     private static Account account(Long id, String number) {
@@ -73,7 +59,7 @@ class TransactionServiceTest {
         return account;
     }
 
-    private static Transaction transaction(Long id, Long accountId, Double amount, TransactionType type) {
+    private static Transaction transaction(Long id, Long accountId, BigDecimal amount, TransactionType type) {
         Transaction transaction = new Transaction();
         transaction.setId(id);
         transaction.setAccountId(accountId);
@@ -81,5 +67,13 @@ class TransactionServiceTest {
         transaction.setTransactionType(type);
         transaction.setTransactionDate(LocalDateTime.now());
         return transaction;
+    }
+
+    private static BigDecimal money(String amount) {
+        return new BigDecimal(amount);
+    }
+
+    private static void assertMoney(String expected, BigDecimal actual) {
+        assertEquals(0, money(expected).compareTo(actual), () -> "expected " + expected + " but was " + actual);
     }
 }

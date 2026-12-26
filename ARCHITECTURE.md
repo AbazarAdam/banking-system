@@ -94,7 +94,7 @@ Services contain business rules and coordinate repositories.
 
 - `AuthService` hashes registration passwords, assigns the default `USER` role, checks credentials, and blocks locked users.
 - `UserService` loads users by numeric database ID.
-- `AccountService` owns balance changes, account lookup, frozen-account checks, ownership checks, and atomic transfers.
+- `AccountService` owns balance changes, account lookup, frozen-account checks, ownership checks, and atomic transfers. Each balance change locks the account row (`PESSIMISTIC_WRITE`) and reloads it first, so simultaneous requests cannot overwrite each other. Transfers lock the lower account ID first to avoid deadlocks.
 - `TransactionService` creates transaction records and resolves either numeric account IDs or UUID account numbers.
 - `AdminService` composes administration summaries and performs role, lock, PIN, balance, freeze, transaction, and statistics operations.
 
@@ -307,7 +307,7 @@ Runtime settings are in `application.yaml`:
 - Spring Security and application logging.
 - Swagger/OpenAPI paths.
 
-For local development, the expected database is `banking_db` on MySQL port `3306`. The checked-in schema file is useful for a clean database and includes additions for locked users, frozen accounts, PIN storage, roles, and admin adjustments.
+For local development, the expected database is `banking_db` on MySQL port `3306`. Use `db/schema.sql` for a clean database and `db/upgrade.sql` to update an older one.
 
 ## 12. Known Constraints and Future Improvements
 
@@ -315,7 +315,8 @@ For local development, the expected database is `banking_db` on MySQL port `3306
 - The transfer PIN flow is client-side and uses local storage. A production banking system should verify transfer PINs on the backend and apply stronger controls.
 - Account ownership is represented by scalar IDs instead of JPA relationships. Explicit `@ManyToOne` relationships could improve referential navigation but would require DTO and query changes.
 - Hibernate defaults to `ddl-auto: validate`; schema changes should use the checked-in SQL or a versioned migration tool before production.
-- Monetary values use `Double`; production financial code should use `BigDecimal` with explicit currency and rounding rules.
+- Amounts are stored without a currency; supporting more than one would need a currency column and conversion rules.
+- Transfers have no idempotency key, so a client that retries after a timeout could send the same transfer twice.
 - Admin transaction filtering currently composes results in the service. Database-side specifications or dedicated queries would scale better for large datasets.
 - Mail configuration is optional and should be enabled only with environment-managed credentials.
 

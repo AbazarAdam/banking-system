@@ -6,9 +6,7 @@ import com.bankingsystem.dto.AccountDtos.CreateAccountRequestDto;
 import com.bankingsystem.dto.TransactionDtos.TransactionRequestDto;
 import com.bankingsystem.dto.TransactionDtos.TransferRequestDto;
 import com.bankingsystem.model.Account;
-import com.bankingsystem.model.TransactionType;
 import com.bankingsystem.service.AccountService;
-import com.bankingsystem.service.TransactionService;
 import com.bankingsystem.security.ResourceAuthorizationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,8 +22,6 @@ import java.util.Optional;
 public class AccountController {
     @Autowired
     private  AccountService accountService;
-    @Autowired
-    private TransactionService transactionService;
     @Autowired
     private ResourceAuthorizationService resourceAuthorizationService;
 
@@ -85,11 +81,6 @@ public class AccountController {
         resourceAuthorizationService.requireAccountAccess(authentication, accountService.getAccountByReference(id));
 
         accountService.deposit(id, dto.getAmount());
-        transactionService.saveTransaction(
-                dto.getAmount(),
-                TransactionType.CREDIT,
-                id
-        );
         return ResponseEntity.ok("Amount deposited successfully");
     }
 
@@ -102,11 +93,6 @@ public class AccountController {
         resourceAuthorizationService.requireAccountAccess(authentication, accountService.getAccountByReference(id));
 
         accountService.withdraw(id, dto.getAmount());
-        transactionService.saveTransaction(
-                dto.getAmount(),
-                TransactionType.DEBIT,
-                id
-        );
         return ResponseEntity.ok("Amount withdrawn successfully");
     }
 
